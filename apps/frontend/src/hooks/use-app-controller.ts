@@ -44,6 +44,10 @@ function resolveDocumentTitle({
     return "GTT Ops | Invoice List";
   }
 
+  if (activeNav === "pricing-calculator") {
+    return "GTT Ops | Kalkulasi Harga";
+  }
+
   if (activeNav === "raudhah-reminder") {
     return "GTT Ops | Raudhah Reminder";
   }

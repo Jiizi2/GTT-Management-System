@@ -7,6 +7,7 @@ export type NavId =
   | "agreement-inbox"
   | "new-group"
   | "invoice"
+  | "pricing-calculator"
   | "raudhah-reminder"
   | "user-management"
   | "master-data"

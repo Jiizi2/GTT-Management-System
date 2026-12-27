@@ -280,6 +280,7 @@ export const sidebarItems: NavItem[] = [
   { id: "visa", label: "Visa Tracking", icon: "travel_explore" },
   { id: "agreement-inbox", label: "Agreement Inbox", icon: "inventory_2" },
   { id: "invoice", label: "Invoice", icon: "request_quote" },
+  { id: "pricing-calculator", label: "Kalkulasi Harga", icon: "calculate" },
 ];
 
 export const sidebarAccountItem: NavItem = {

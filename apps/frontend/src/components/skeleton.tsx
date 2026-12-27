@@ -51,6 +51,11 @@ export function PageSkeleton({ pathname = "", form = false }: { pathname?: strin
         <span className="hidden sm:inline">Manage and track all issued invoices.</span>
       </>,
     ],
+    "/pricing-calculator": [
+      "Internal Pricing Studio",
+      "Kalkulasi Harga Paket",
+      "Simulasi biaya hotel, layanan SAR, kurs, dan margin paket.",
+    ],
     "/agreement-inbox": [
       "Hotel Agreements",
       "Agreement Inbox",
@@ -95,12 +100,20 @@ export function PageSkeleton({ pathname = "", form = false }: { pathname?: strin
       </>
     );
   } else if (!isAgent && title && !form) {
-    const toolbar = ["/overview", "/statistics", "/visa", "/invoice"].includes(route);
+    const toolbar = ["/overview", "/statistics", "/visa", "/invoice", "/pricing-calculator"].includes(route);
     header = (
       <>
         {toolbar && (
-          <div className="serene-page-toolbar">
-            <Skeleton className={route === "/statistics" ? "h-11 w-full" : "h-12 w-full sm:h-14"} />
+          <div className={`serene-page-toolbar ${route === "/pricing-calculator" ? "justify-end" : ""}`.trim()}>
+            <Skeleton
+              className={
+                route === "/pricing-calculator"
+                  ? "h-11 w-11 rounded-xl"
+                  : route === "/statistics"
+                    ? "h-11 w-full"
+                    : "h-12 w-full sm:h-14"
+              }
+            />
           </div>
         )}
         <PageHeroSection eyebrow={eyebrow} title={title} description={description} />
@@ -195,6 +208,48 @@ export function PageSkeleton({ pathname = "", form = false }: { pathname?: strin
         <ListSkeleton columns={8} />
       </>
     );
+  else if (route === "/pricing-calculator")
+    content = (
+      <SkeletonRegion label="Memuat kalkulasi harga paket…">
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <MetricSkeleton key={i} />
+            ))}
+          </div>
+          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div className="space-y-5">
+              <div className="serene-section space-y-4">
+                <Skeleton className="h-11 w-full" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h-11 w-full" />
+                </div>
+              </div>
+              <div className="serene-section space-y-4">
+                <Skeleton className="h-6 w-48" />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-11 w-full" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="serene-section space-y-3">
+                <Skeleton className="h-5 w-36" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+              <div className="serene-section space-y-3">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </SkeletonRegion>
+    );
   else if (route === "/profile") content = <DetailSkeleton kind="profile" />;
   else content = <ListSkeleton />;
 
@@ -219,8 +274,8 @@ export function PageSkeleton({ pathname = "", form = false }: { pathname?: strin
   const width =
     route === "/master-data"
       ? "max-w-[1586px]"
-      : route === "/agreement-inbox"
-        ? "max-w-screen-2xl"
+      : route === "/agreement-inbox" || route === "/pricing-calculator"
+        ? "max-w-[96rem]"
         : form || ["/visa", "/invoice"].includes(route)
           ? "max-w-[88rem]"
           : "max-w-7xl";

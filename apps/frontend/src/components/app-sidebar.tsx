@@ -47,7 +47,11 @@ export function AppSidebar({
       item.id === "overview" || item.id === "statistics" || item.id === "checklist" || item.id === "visa",
   );
   const utilityNavItems = sidebarItems.filter(
-    (item) => item.id === "agreement-inbox" || item.id === "invoice" || item.id === "raudhah-reminder",
+    (item) =>
+      item.id === "agreement-inbox" ||
+      item.id === "invoice" ||
+      item.id === "pricing-calculator" ||
+      item.id === "raudhah-reminder",
   );
   const desktopOnlyAdminItems: Array<{ id: NavId; label: string; icon: string }> =
     sessionAccessTier === "super-admin"

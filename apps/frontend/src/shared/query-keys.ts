@@ -36,3 +36,8 @@ export const invoiceQueryKeys = {
   all: ["invoices"] as const,
   dashboard: ["invoices", "dashboard"] as const,
 };
+
+export const pricingCalculationQueryKeys = {
+  all: ["pricing-calculations"] as const,
+  list: ["pricing-calculations", "list"] as const,
+};

@@ -17,6 +17,7 @@ export function MobileNav({
     activeNav === "new-group" ||
     activeNav === "agreement-inbox" ||
     activeNav === "invoice" ||
+    activeNav === "pricing-calculator" ||
     activeNav === "raudhah-reminder" ||
     activeNav === "profile" ||
     activeNav === "master-data" ||

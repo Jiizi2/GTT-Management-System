@@ -33,6 +33,12 @@ const quickActions: QuickAction[] = [
     icon: "request_quote",
   },
   {
+    id: "pricing-calculator",
+    label: "Kalkulasi Harga",
+    description: "Hitung simulasi biaya paket Umrah dan export Excel/PDF.",
+    icon: "calculate",
+  },
+  {
     id: "profile",
     label: "Profile",
     description: "Pengaturan akun dan preferensi operator.",

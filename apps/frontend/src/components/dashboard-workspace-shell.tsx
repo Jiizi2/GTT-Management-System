@@ -22,6 +22,7 @@ export function DashboardWorkspaceShell({
     (controller.activeNav === "visa" && !controller.selectedVisaRow) ||
     controller.activeNav === "agreement-inbox" ||
     controller.activeNav === "invoice" ||
+    controller.activeNav === "pricing-calculator" ||
     controller.activeNav === "raudhah-reminder" ||
     controller.activeNav === "new-group" ||
     controller.activeNav === "input" ||

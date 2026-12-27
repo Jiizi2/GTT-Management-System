@@ -10,6 +10,7 @@ import { GroupsModule } from "./groups/groups.module";
 import { HealthModule } from "./health/health.module";
 import { InvoicesModule } from "./invoices/invoices.module";
 import { MasterDataModule } from "./master-data/master-data.module";
+import { PricingCalculationsModule } from "./pricing-calculations/pricing-calculations.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PrismaService } from "./prisma/prisma.service";
 import { RuntimeMaintenanceModule } from "./runtime-maintenance/runtime-maintenance.module";
@@ -237,6 +238,7 @@ function resolveHttpSuccessMessage(
     GroupsModule,
     InvoicesModule,
     MasterDataModule,
+    PricingCalculationsModule,
     RepositoriesModule,
   ],
   providers: [
