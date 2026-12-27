@@ -739,3 +739,15 @@ model ChecklistDriver {
 
   @@unique([checklistAssignmentId, slotNumber])
 }
+
+model PricingWorksheet {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  notes       String   @default("")
+  calculation Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt(sort: Desc)])
+}

@@ -16,6 +16,7 @@ const DASHBOARD_PATH_BY_NAV: Record<NavId, string> = {
   "agreement-inbox": "/agreement-inbox",
   "new-group": "/new-group",
   invoice: "/invoice",
+  "pricing-calculator": "/pricing-calculator",
   "raudhah-reminder": "/overview",
   "user-management": "/user-management",
   "master-data": "/master-data",
@@ -184,6 +185,15 @@ export function resolveDashboardRouteFromPathname(pathname: string): DashboardRo
       selectedGroupCode: null,
       selectedVisaGroupCode: null,
       canonicalPath: "/invoice",
+    };
+  }
+
+  if (normalizedLowerPathname === "/pricing-calculator" || normalizedLowerPathname === "/pricing-calculations") {
+    return {
+      activeNav: "pricing-calculator",
+      selectedGroupCode: null,
+      selectedVisaGroupCode: null,
+      canonicalPath: "/pricing-calculator",
     };
   }
 

@@ -22,6 +22,7 @@
     "src/config/**/*.test.ts",
     "src/http/**/*.test.ts",
     "src/master-data/**/*.test.ts",
+    "src/pricing-calculations/**/*.test.ts",
     "src/prisma/**/*.test.ts",
     "src/runtime-maintenance/**/*.test.ts",
     "src/throttling/**/*.test.ts",

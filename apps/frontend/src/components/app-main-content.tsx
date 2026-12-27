@@ -18,6 +18,9 @@ const LazyAgreementInboxScreen = lazy(async () => ({
 const LazyInvoiceScreen = lazy(async () => ({
   default: (await import("../pages/invoice-list-page")).InvoiceScreen,
 }));
+const LazyPricingCalculatorScreen = lazy(async () => ({
+  default: (await import("../pages/pricing-calculator-page")).PricingCalculatorScreen,
+}));
 const LazyGroupDetail = lazy(async () => ({
   default: (await import("../pages/group-detail-page")).GroupDetail,
 }));
@@ -188,6 +191,8 @@ export function AppMainContent({ controller }: { controller: AppController }) {
             path="/invoice"
             element={<LazyInvoiceScreen groups={controller.groupRecords} onOpenDetail={controller.handleOpenDetail} />}
           />
+          <Route path="/pricing-calculator" element={<LazyPricingCalculatorScreen />} />
+          <Route path="/pricing-calculations" element={<Navigate to="/pricing-calculator" replace />} />
           <Route path="/raudhah-reminder" element={<Navigate to="/overview" replace />} />
           <Route
             path="/user-management"

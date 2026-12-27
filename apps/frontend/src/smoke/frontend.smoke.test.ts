@@ -166,7 +166,7 @@ function createSmokeGroup(): GroupData {
 async function testNavigationItems(): Promise<void> {
   assertStringArrayEqual(
     sidebarItems.map((item) => item.id),
-    ["overview", "statistics", "checklist", "visa", "agreement-inbox", "invoice"],
+    ["overview", "statistics", "checklist", "visa", "agreement-inbox", "invoice", "pricing-calculator"],
   );
   assertEqual(sidebarAccountItem.id, "profile");
   assertStringArrayEqual(
