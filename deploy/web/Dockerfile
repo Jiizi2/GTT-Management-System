@@ -16,6 +16,7 @@ FROM nginx:1.27-alpine AS runtime
 
 COPY deploy/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/frontend/dist /usr/share/nginx/html
+RUN chmod 644 /etc/nginx/conf.d/default.conf && chmod -R a+rX /usr/share/nginx/html
 
 EXPOSE 80
 
