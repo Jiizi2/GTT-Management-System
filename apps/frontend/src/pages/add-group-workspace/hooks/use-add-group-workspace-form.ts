@@ -70,6 +70,16 @@ function createIdentityFormSchema(requireIdentityFields: boolean) {
               return Number.isFinite(parsed) && parsed > 0;
             }, "Jumlah pax harus lebih dari 0.")
         : z.string(),
+      under12PaxCount: requireIdentityFields
+        ? z
+            .string()
+            .trim()
+            .min(1, "Jumlah anak <12 tahun wajib diisi (isi 0 jika tidak ada).")
+            .refine(
+              (value) => /^\d+$/.test(value),
+              "Jumlah anak <12 tahun harus berupa bilangan bulat 0 atau lebih.",
+            )
+        : z.string(),
       totalBusRequired: requireIdentityFields
         ? z
             .string()
@@ -101,6 +111,21 @@ function createIdentityFormSchema(requireIdentityFields: boolean) {
           code: z.ZodIssueCode.custom,
           path: ["endDate"],
           message: "End date harus sama atau setelah start date.",
+        });
+      }
+
+      const parsedPax = Number.parseInt(values.paxCount.trim(), 10);
+      const trimmedUnder12 = values.under12PaxCount.trim();
+      if (
+        Number.isFinite(parsedPax) &&
+        parsedPax > 0 &&
+        /^\d+$/.test(trimmedUnder12) &&
+        Number.parseInt(trimmedUnder12, 10) >= parsedPax
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["under12PaxCount"],
+          message: "Jumlah anak <12 tahun harus lebih kecil dari total pax.",
         });
       }
     });
@@ -256,6 +281,7 @@ export function useAddGroupWorkspaceForm({
       groupName: "",
       packageType: "",
       paxCount: "",
+      under12PaxCount: "0",
       totalBusRequired: "",
       startDate: "",
       endDate: "",
@@ -301,6 +327,7 @@ export function useAddGroupWorkspaceForm({
   const groupName = identityMethods.watch("groupName");
   const packageType = identityMethods.watch("packageType");
   const paxCount = identityMethods.watch("paxCount");
+  const under12PaxCount = identityMethods.watch("under12PaxCount");
   const totalBusRequired = identityMethods.watch("totalBusRequired");
   const startDate = identityMethods.watch("startDate");
   const endDate = identityMethods.watch("endDate");
@@ -315,6 +342,7 @@ export function useAddGroupWorkspaceForm({
     effectiveGroupName,
     effectivePackageType,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     effectiveTotalBusRequiredValue,
     effectiveStartDate,
     effectiveEndDate,
@@ -329,6 +357,7 @@ export function useAddGroupWorkspaceForm({
     groupName,
     packageType,
     paxCount,
+    under12PaxCount,
     totalBusRequired,
     startDate,
     endDate,
@@ -342,6 +371,7 @@ export function useAddGroupWorkspaceForm({
     effectiveGroupName,
     effectivePackageType,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     effectiveTotalBusRequiredValue,
     effectiveStartDate,
     effectiveEndDate,
@@ -615,6 +645,7 @@ export function useAddGroupWorkspaceForm({
 
   const handlePaxCountChange = (value: string) => {
     identityMethods.setValue("paxCount", value, { shouldDirty: true, shouldValidate: true });
+    void identityMethods.trigger("under12PaxCount");
 
     const parsedValue = Number.parseInt(value, 10);
     if (!Number.isFinite(parsedValue) || parsedValue <= 0) {
@@ -884,6 +915,10 @@ export function useAddGroupWorkspaceForm({
 
     const parsedPax = Number.parseInt(effectivePaxCountValue, 10);
     const safePax = Number.isFinite(parsedPax) && parsedPax > 0 ? parsedPax : 1;
+    const safeUnder12Pax = Domain.resolveUnder12Pax(
+      safePax,
+      Number.parseInt(effectiveUnder12PaxValue, 10),
+    );
     const parsedTotalBusRequired = Number.parseInt(effectiveTotalBusRequiredValue, 10);
     const safeTotalBuses = resolveTotalBusCount(safePax, parsedTotalBusRequired);
     const startTimestamp = Date.parse(effectiveStartDate);
@@ -903,6 +938,7 @@ export function useAddGroupWorkspaceForm({
       status: getStatusByTone(groupTone),
       tone: groupTone,
       pax: safePax,
+      under12Pax: safeUnder12Pax,
       totalBuses: safeTotalBuses,
       packageName: effectivePackageType.trim(),
       durationDays,
@@ -975,12 +1011,17 @@ export function useAddGroupWorkspaceForm({
     }
 
     const parsedDraftPax = Number.parseInt(effectivePaxCountValue, 10);
+    const trimmedDraftUnder12 = effectiveUnder12PaxValue.trim();
+    const parsedDraftUnder12 = /^\d+$/.test(trimmedDraftUnder12)
+      ? Number.parseInt(trimmedDraftUnder12, 10)
+      : undefined;
     const parsedDraftTotalBuses = Number.parseInt(effectiveTotalBusRequiredValue, 10);
     const baseDraft: NewGroupItineraryDraft = {
       agentId: effectiveAgentId,
       groupCode: effectiveGroupCode.trim().toUpperCase(),
       groupName: effectiveGroupName.trim(),
       pax: Number.isFinite(parsedDraftPax) && parsedDraftPax > 0 ? parsedDraftPax : undefined,
+      under12Pax: parsedDraftUnder12,
       totalBuses:
         Number.isFinite(parsedDraftTotalBuses) && parsedDraftTotalBuses > 0 ? parsedDraftTotalBuses : undefined,
       packageName: effectivePackageType.trim(),
@@ -1025,6 +1066,7 @@ export function useAddGroupWorkspaceForm({
     effectiveAgentId,
     effectiveGroupName,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     effectiveTotalBusRequiredValue,
     effectivePackageType,
     effectiveStartDate,
@@ -1058,6 +1100,7 @@ export function useAddGroupWorkspaceForm({
     effectiveGroupName,
     effectivePackageType,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     effectiveTotalBusRequiredValue,
     effectiveStartDate,
     effectiveEndDate,

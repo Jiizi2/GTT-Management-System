@@ -15,6 +15,16 @@ export function createGroupEditModalSchema() {
           const parsed = Number.parseInt(value, 10);
           return Number.isFinite(parsed) && parsed > 0;
         }, "Total pax harus lebih dari 0."),
+      under12Pax: z
+        .string()
+        .trim()
+        .optional()
+        .refine((value) => {
+          if (value === undefined) {
+            return true;
+          }
+          return /^\d+$/.test(value);
+        }, "Jumlah anak <12 tahun harus berupa bilangan bulat 0 atau lebih."),
       totalBuses: z
         .string()
         .trim()
@@ -29,6 +39,20 @@ export function createGroupEditModalSchema() {
     .superRefine((values, context) => {
       const parsedPax = Number.parseInt(values.pax, 10);
       const parsedTotalBuses = Number.parseInt(values.totalBuses, 10);
+      if (
+        Number.isFinite(parsedPax) &&
+        parsedPax > 0 &&
+        values.under12Pax !== undefined &&
+        /^\d+$/.test(values.under12Pax.trim()) &&
+        Number.parseInt(values.under12Pax.trim(), 10) >= parsedPax
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["under12Pax"],
+          message: "Jumlah anak <12 tahun harus lebih kecil dari total pax.",
+        });
+      }
+
       if (
         !Number.isFinite(parsedPax) ||
         parsedPax <= 0 ||

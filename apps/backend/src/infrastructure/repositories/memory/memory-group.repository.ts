@@ -41,7 +41,11 @@ import {
   resetChecklistDriverInMemory,
 } from "./helpers/memory-group.helpers";
 import { randomUUID } from "node:crypto";
-import { parseIsoDateOnly, validateTravelDateRangeOrThrow } from "../../../groups/domain/groups.shared";
+import {
+  parseIsoDateOnly,
+  validateTravelDateRangeOrThrow,
+  validateUnder12PaxOrThrow,
+} from "../../../groups/domain/groups.shared";
 import { validateCreateOrReplaceHotelAgreementRules } from "../../../groups/domain/groups.hotel-validation";
 import { validateFlightLegRules } from "../../../groups/domain/groups.flight-leg-validation";
 
@@ -118,6 +122,7 @@ export class MemoryGroupRepository implements GroupRepository {
 
   async create(payload: CreateGroupDto): Promise<GroupDetailRecord> {
     this.validateCreateOrReplaceTravelDates(payload);
+    validateUnder12PaxOrThrow(payload.pax, payload.under12Pax);
     validateCreateOrReplaceHotelAgreementRules(payload);
     validateFlightLegRules(payload);
     this.assertParentAgentMatch(payload);
@@ -126,6 +131,7 @@ export class MemoryGroupRepository implements GroupRepository {
 
   async replace(idOrCode: string, payload: CreateGroupDto): Promise<GroupDetailRecord> {
     this.validateCreateOrReplaceTravelDates(payload);
+    validateUnder12PaxOrThrow(payload.pax, payload.under12Pax);
     validateCreateOrReplaceHotelAgreementRules(payload);
     validateFlightLegRules(payload);
     this.assertParentAgentMatch(payload);

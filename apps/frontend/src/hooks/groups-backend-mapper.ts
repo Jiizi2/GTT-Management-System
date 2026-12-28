@@ -8,7 +8,9 @@ import {
   getStatusByTone,
   musyrifAvatar,
   parseTimeForInput,
+  resolveAgreementRequiredPax,
   resolveTotalBusCount,
+  resolveUnder12Pax,
 } from "../shared/app-domain";
 import type {
   GroupChecklistAssignment,
@@ -416,6 +418,7 @@ export function mapBackendGroupToFrontend(group: BackendGroupRecord): GroupData 
       ? lifecycleStatusLabel ?? readString(group.status, getStatusByTone(resolvedTone))
       : getStatusByTone(resolvedTone);
   const pax = Math.max(1, readNumber(group.pax, 1));
+  const under12Pax = resolveUnder12Pax(pax, readNumber(group.under12Pax, 0));
   const durationDays = Math.max(1, readNumber(group.durationDays, 8));
   const backendArrivalDateIso = toIsoDate(group.arrivalDate) ?? "";
   const backendReturnDateIso = toIsoDate(group.returnDate) ?? "";
@@ -440,7 +443,7 @@ export function mapBackendGroupToFrontend(group: BackendGroupRecord): GroupData 
   const mappedHotelsByCity = mapBackendHotelsByCity({
     hotelAgreements: group.visaSetup?.hotelAgreements,
     groupCode: code,
-    defaultPax: pax,
+    defaultPax: resolveAgreementRequiredPax(pax, under12Pax),
   });
 
   const mappedVisaSetup = group.visaSetup || resolvedBusStatus
@@ -570,6 +573,7 @@ export function mapBackendGroupToFrontend(group: BackendGroupRecord): GroupData 
     lifecycleStatus: group.lifecycleStatus ?? undefined,
     tone: resolvedTone,
     pax,
+    under12Pax,
     totalBuses: resolveTotalBusCount(pax, readNumber(group.totalBuses, 0) || undefined),
     packageName: readString(group.packageName, "Standard"),
     durationDays,

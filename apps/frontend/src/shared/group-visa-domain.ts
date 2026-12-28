@@ -15,6 +15,8 @@ import {
   formatVisaShortDate,
   getGroupAgreementHotelsByCity,
   isIsoDateValue,
+  resolveAgreementRequiredPax,
+  resolveUnder12Pax,
   resolveVisaAgreementDateRange,
   shiftIsoDate,
 } from "./visa-domain.js";
@@ -188,13 +190,13 @@ function calculateVerifiedPax(hotels: GroupAgreementHotel[], groupPax: number): 
 function hasAgreementPaxMismatch(group: GroupData): boolean {
   const makkahHotels = getGroupAgreementHotelsByCity(group, "makkah");
   const madinahHotels = getGroupAgreementHotelsByCity(group, "madinah");
-  const groupPax = Math.max(1, group.pax);
+  const requiredPax = resolveAgreementRequiredPax(group.pax, group.under12Pax);
 
-  if (makkahHotels.length > 0 && calculateVerifiedPax(makkahHotels, groupPax) < groupPax) {
+  if (makkahHotels.length > 0 && calculateVerifiedPax(makkahHotels, requiredPax) < requiredPax) {
     return true;
   }
 
-  if (madinahHotels.length > 0 && calculateVerifiedPax(madinahHotels, groupPax) < groupPax) {
+  if (madinahHotels.length > 0 && calculateVerifiedPax(madinahHotels, requiredPax) < requiredPax) {
     return true;
   }
 
@@ -358,8 +360,10 @@ export function buildVisaTrackingRowsFromGroups(
     const issuedDateIso = visaStatus === "Issued" && isIsoDateValue(configuredIssuedDate) ? configuredIssuedDate : "";
 
     const pax = Math.max(1, group.pax);
-    const verifiedMakkahPax = calculateVerifiedPax(getGroupAgreementHotelsByCity(group, "makkah"), pax);
-    const verifiedMadinahPax = calculateVerifiedPax(getGroupAgreementHotelsByCity(group, "madinah"), pax);
+    const under12Pax = resolveUnder12Pax(pax, group.under12Pax);
+    const agreementRequiredPax = resolveAgreementRequiredPax(pax, under12Pax);
+    const verifiedMakkahPax = calculateVerifiedPax(getGroupAgreementHotelsByCity(group, "makkah"), agreementRequiredPax);
+    const verifiedMadinahPax = calculateVerifiedPax(getGroupAgreementHotelsByCity(group, "madinah"), agreementRequiredPax);
     const makkahVerified = verifiedMakkahPax;
     const madinahVerified = verifiedMadinahPax;
 
@@ -384,6 +388,8 @@ export function buildVisaTrackingRowsFromGroups(
       groupCode: group.code,
       groupName: group.name,
       pax,
+      under12Pax,
+      agreementRequiredPax,
       packageName: group.packageName,
       issuedDateIso,
       departureIso,

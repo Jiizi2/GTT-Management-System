@@ -375,6 +375,9 @@ export class GroupSummaryResponseDto {
   @ApiProperty({ example: 45 })
   pax!: number;
 
+  @ApiProperty({ example: 0 })
+  under12Pax!: number;
+
   @ApiPropertyOptional({ example: 2, nullable: true })
   totalBuses?: number | null;
 

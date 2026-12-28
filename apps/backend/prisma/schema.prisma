@@ -402,6 +402,7 @@ model Group {
   arrivalDate        DateTime
   returnDate         DateTime
   pax                Int
+  under12Pax         Int                   @default(0)
   totalBuses         Int?
   packageName        String
   durationDays       Int

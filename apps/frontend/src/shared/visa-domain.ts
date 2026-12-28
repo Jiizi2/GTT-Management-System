@@ -264,9 +264,21 @@ export function resolveVisaProvider(packageName: string): string {
   return "Nusuk Services";
 }
 
+export function resolveUnder12Pax(pax: number, under12Pax?: number | null): number {
+  const safePax = Math.max(1, Math.floor(pax || 1));
+  const raw = typeof under12Pax === "number" && Number.isFinite(under12Pax) ? Math.floor(under12Pax) : 0;
+  return Math.max(0, Math.min(safePax - 1, raw));
+}
+
+export function resolveAgreementRequiredPax(pax: number, under12Pax?: number | null): number {
+  const safePax = Math.max(1, Math.floor(pax || 1));
+  return Math.max(1, safePax - resolveUnder12Pax(safePax, under12Pax));
+}
+
 export function hasMissingHotelAllocation(row: VisaTrackingRow): boolean {
-  const makkahShort = !row.makkahHotelWaived && row.makkahVerified < row.pax;
-  const madinahShort = !row.madinahHotelWaived && row.madinahVerified < row.pax;
+  const requiredPax = row.agreementRequiredPax ?? resolveAgreementRequiredPax(row.pax, row.under12Pax);
+  const makkahShort = !row.makkahHotelWaived && row.makkahVerified < requiredPax;
+  const madinahShort = !row.madinahHotelWaived && row.madinahVerified < requiredPax;
   return makkahShort || madinahShort;
 }
 
@@ -411,14 +423,27 @@ export function generateWhatsappCopyText(
     const clusterPax = cluster.groups.reduce((acc, g) => acc + (g.pax || 0), 0);
     const paxCount = String(clusterPax).padStart(2, "0");
     if (cluster.groups.length > 1) {
+      let clusterUnder12 = 0;
       cluster.groups.forEach((g, i) => {
         const prefix = i === cluster.groups.length - 1 ? "└─" : "├─";
-        lines.push(`${prefix} ${g.code || "[GROUP_CODE]"} (${g.pax || 0} PAX)`);
+        const gPax = g.pax || 0;
+        const gUnder12 = gPax > 0 ? resolveUnder12Pax(gPax, g.under12Pax) : 0;
+        clusterUnder12 += gUnder12;
+        const under12Note = gUnder12 > 0 ? ` — ${gUnder12} Child <12 yrs` : "";
+        lines.push(`${prefix} ${g.code || "[GROUP_CODE]"} (${gPax} PAX${under12Note})`);
       });
-      lines.push(`*TOTAL: ${paxCount} PAX*`);
+      const clusterAdult = Math.max(0, clusterPax - clusterUnder12);
+      const totalNote =
+        clusterUnder12 > 0 ? ` (${clusterAdult} Adult + ${clusterUnder12} Child <12 yrs)` : "";
+      lines.push(`*TOTAL: ${paxCount} PAX${totalNote}*`);
     } else {
       const singleGroup = cluster.groups[0]!;
-      lines.push(`${singleGroup.code || "[GROUP_CODE]"} *( ${paxCount} PAX )*`);
+      const singlePax = singleGroup.pax || 0;
+      const singleUnder12 = singlePax > 0 ? resolveUnder12Pax(singlePax, singleGroup.under12Pax) : 0;
+      const singleAdult = Math.max(0, singlePax - singleUnder12);
+      const singleNote =
+        singleUnder12 > 0 ? ` — ${singleAdult} Adult + ${singleUnder12} Child <12 yrs` : "";
+      lines.push(`${singleGroup.code || "[GROUP_CODE]"} *( ${paxCount} PAX${singleNote} )*`);
     }
     lines.push("");
 
@@ -446,7 +471,11 @@ export function generateWhatsappCopyText(
         if (gi > 0) {
           lines.push("");
         }
-        lines.push(`*${g.code || "[GROUP_CODE]"} (${g.pax || 0} PAX)*`);
+        const gPax = g.pax || 0;
+        const gUnder12 = gPax > 0 ? resolveUnder12Pax(gPax, g.under12Pax) : 0;
+        const gAdult = Math.max(0, gPax - gUnder12);
+        const gNote = gUnder12 > 0 ? ` — ${gAdult} Adult + ${gUnder12} Child <12 yrs` : "";
+        lines.push(`*${g.code || "[GROUP_CODE]"} (${gPax} PAX${gNote})*`);
       }
 
       cities.forEach((city, ci) => {
@@ -549,8 +578,12 @@ export function generateMuassasahHijaziWhatsappCopyText(
     }
     cluster.groups.forEach((item, groupIndex) => {
       if (groupIndex > 0) lines.push("");
+      const itemPax = item.pax || 0;
+      const itemUnder12 = itemPax > 0 ? resolveUnder12Pax(itemPax, item.under12Pax) : 0;
+      const itemAdult = Math.max(0, itemPax - itemUnder12);
+      const paxNote = itemUnder12 > 0 ? ` (${itemAdult} Adult + ${itemUnder12} Child <12 yrs)` : "";
       lines.push(`GROUP NUMBER : ${item.code.trim() || "[GROUP NUMBER]"}`);
-      lines.push(`NO OF PAX : ${item.pax || 0}`);
+      lines.push(`NO OF PAX : ${itemPax}${paxNote}`);
       lines.push("NATIONALITY : INDONESIA");
       lines.push("");
       printHotels("MAKKAH", item.visaSetup?.makkahHotels ?? []);

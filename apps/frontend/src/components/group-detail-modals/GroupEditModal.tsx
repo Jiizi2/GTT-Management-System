@@ -24,6 +24,8 @@ type GroupEditModalProps = {
   groupName: string;
   /** Jumlah pax dalam grup */
   groupPax: number;
+  /** Jumlah anak di bawah 12 tahun (tidak membutuhkan hotel agreement) */
+  groupUnder12Pax?: number;
   /** Jumlah bus yang diperlukan */
   requiredBusCount: number;
   /** Tanggal kedatangan (ISO format) */
@@ -41,6 +43,7 @@ type GroupEditModalProps = {
     code: string;
     name: string;
     pax: number;
+    under12Pax: number;
     totalBuses: number;
     arrivalDate: string;
     returnDate: string;
@@ -79,6 +82,7 @@ export function GroupEditModal({
   groupCode,
   groupName,
   groupPax,
+  groupUnder12Pax = 0,
   requiredBusCount,
   arrivalDate,
   returnDate,
@@ -96,12 +100,22 @@ export function GroupEditModal({
     watch,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<{ code: string; name: string; pax: string; totalBuses: string; arrivalDate: string; returnDate: string; parentGroupId?: string }>({
+  } = useForm<{
+    code: string;
+    name: string;
+    pax: string;
+    under12Pax?: string;
+    totalBuses: string;
+    arrivalDate: string;
+    returnDate: string;
+    parentGroupId?: string;
+  }>({
     resolver: zodResolver(groupEditModalSchema),
     defaultValues: {
       code: groupCode,
       name: groupName,
       pax: String(groupPax),
+      under12Pax: String(groupUnder12Pax),
       totalBuses: String(requiredBusCount),
       arrivalDate: arrivalDate,
       returnDate: returnDate,
@@ -114,21 +128,26 @@ export function GroupEditModal({
       code: groupCode,
       name: groupName,
       pax: String(groupPax),
+      under12Pax: String(groupUnder12Pax),
       totalBuses: String(requiredBusCount),
       arrivalDate: arrivalDate,
       returnDate: returnDate,
       parentGroupId: parentGroupId || "none",
     });
-  }, [groupCode, groupName, groupPax, requiredBusCount, arrivalDate, returnDate, parentGroupId, reset]);
+  }, [groupCode, groupName, groupPax, groupUnder12Pax, requiredBusCount, arrivalDate, returnDate, parentGroupId, reset]);
 
   const codeErrorMessage = errors.code?.message;
   const nameErrorMessage = errors.name?.message;
   const paxErrorMessage = errors.pax?.message;
+  const under12PaxErrorMessage = errors.under12Pax?.message;
   const totalBusesErrorMessage = errors.totalBuses?.message;
   const rootErrorMessage = errors.root?.message;
   const watchedPax = watch("pax");
+  const watchedUnder12Pax = watch("under12Pax");
   const previewPax = Number.parseInt((watchedPax ?? "").trim(), 10);
   const effectivePax = Number.isFinite(previewPax) && previewPax > 0 ? previewPax : groupPax;
+  const previewUnder12 = Number.parseInt((watchedUnder12Pax ?? "0").trim(), 10);
+  const effectiveUnder12Pax = Number.isFinite(previewUnder12) && previewUnder12 >= 0 ? previewUnder12 : 0;
   const minimumRequiredBusCount = useMemo(() => getMinimumBusCountForPax(effectivePax), [effectivePax]);
   const parentGroupOptions = useMemo(
     () => [
@@ -149,10 +168,13 @@ export function GroupEditModal({
           <form
             className={modalBodyClassName}
             onSubmit={handleSubmit(async (values) => {
+              const rawUnder12 = (values.under12Pax ?? "0").trim();
+              const parsedUnder12 = rawUnder12 ? Number.parseInt(rawUnder12, 10) : 0;
               const result = await onSave({
                 code: values.code.trim().toUpperCase(),
                 name: values.name.trim(),
                 pax: Number.parseInt(values.pax.trim(), 10),
+                under12Pax: Number.isFinite(parsedUnder12) && parsedUnder12 >= 0 ? parsedUnder12 : 0,
                 totalBuses: Number.parseInt(values.totalBuses.trim(), 10),
                 arrivalDate: values.arrivalDate,
                 returnDate: values.returnDate,
@@ -226,22 +248,56 @@ export function GroupEditModal({
               </div>
             </label>
 
-            <label className={modalFieldClassName}>
-              <span>Total Pax</span>
-              <input
-                id="group-edit-pax"
-                className={modalInputClassName}
-                type="number"
-                min={1}
-                {...register("pax")}
-                placeholder={String(groupPax)}
-                aria-invalid={getFieldAriaInvalid(paxErrorMessage)}
-                aria-describedby={getFieldDescribedBy("group-edit-pax", {
-                  errorMessage: paxErrorMessage,
-                })}
-              />
-            </label>
-            <FieldErrorMessage fieldId="group-edit-pax" message={paxErrorMessage} className={modalErrorClassName} />
+            <div className="grid gap-3 md:grid-cols-2">
+              <div>
+                <label className={modalFieldClassName}>
+                  <span>Total Pax</span>
+                  <input
+                    id="group-edit-pax"
+                    className={modalInputClassName}
+                    type="number"
+                    min={1}
+                    {...register("pax")}
+                    placeholder={String(groupPax)}
+                    aria-invalid={getFieldAriaInvalid(paxErrorMessage)}
+                    aria-describedby={getFieldDescribedBy("group-edit-pax", {
+                      errorMessage: paxErrorMessage,
+                    })}
+                  />
+                </label>
+                <FieldErrorMessage fieldId="group-edit-pax" message={paxErrorMessage} className={modalErrorClassName} />
+              </div>
+
+              <div>
+                <label className={modalFieldClassName}>
+                  <span>Anak &lt; 12 Tahun</span>
+                  <input
+                    id="group-edit-under12-pax"
+                    className={modalInputClassName}
+                    type="number"
+                    min={0}
+                    max={Math.max(0, effectivePax - 1)}
+                    {...register("under12Pax")}
+                    placeholder={String(groupUnder12Pax)}
+                    aria-invalid={getFieldAriaInvalid(under12PaxErrorMessage)}
+                    aria-describedby={getFieldDescribedBy("group-edit-under12-pax", {
+                      errorMessage: under12PaxErrorMessage,
+                    })}
+                  />
+                </label>
+                <FieldErrorMessage
+                  fieldId="group-edit-under12-pax"
+                  message={under12PaxErrorMessage}
+                  className={modalErrorClassName}
+                />
+              </div>
+            </div>
+            {effectiveUnder12Pax > 0 && effectiveUnder12Pax < effectivePax ? (
+              <p className="text-xs font-semibold text-brand-primary">
+                Kebutuhan agreement hotel: {effectivePax - effectiveUnder12Pax} pax ({effectivePax} total −{" "}
+                {effectiveUnder12Pax} anak &lt;12 th).
+              </p>
+            ) : null}
 
             <div className="grid gap-3 md:grid-cols-2">
               <label className={modalFieldClassName}>

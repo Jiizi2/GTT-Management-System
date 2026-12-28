@@ -415,4 +415,54 @@ describe('group-edit.schema', () => {
       expect(result.success).toBe(true);
     });
   });
+
+  describe('under12Pax validation', () => {
+    it('should accept 0 and valid under12Pax below total pax', () => {
+      for (const under12Pax of ['0', '3']) {
+        const result = schema.safeParse({
+          code: 'GRP-001',
+          name: 'Test Group',
+          pax: '45',
+          under12Pax,
+          totalBuses: '2',
+          arrivalDate: '2024-03-15',
+          returnDate: '2024-03-25',
+        });
+        expect(result.success).toBe(true);
+      }
+    });
+
+    it('should reject empty, negative, or non-integer under12Pax', () => {
+      for (const under12Pax of ['', '-1', '1.5', 'abc']) {
+        const result = schema.safeParse({
+          code: 'GRP-001',
+          name: 'Test Group',
+          pax: '45',
+          under12Pax,
+          totalBuses: '2',
+          arrivalDate: '2024-03-15',
+          returnDate: '2024-03-25',
+        });
+        expect(result.success).toBe(false);
+      }
+    });
+
+    it('should reject under12Pax greater than or equal to total pax', () => {
+      for (const under12Pax of ['45', '46']) {
+        const result = schema.safeParse({
+          code: 'GRP-001',
+          name: 'Test Group',
+          pax: '45',
+          under12Pax,
+          totalBuses: '2',
+          arrivalDate: '2024-03-15',
+          returnDate: '2024-03-25',
+        });
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(result.error.issues[0].message).toBe('Jumlah anak <12 tahun harus lebih kecil dari total pax.');
+        }
+      }
+    });
+  });
 });

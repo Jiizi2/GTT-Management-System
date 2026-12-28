@@ -1,4 +1,5 @@
 import { describe, expect } from "vitest";
+import { BadRequestException } from "@nestjs/common";
 import { runCase } from "../../test/run-case";
 import {
   AgreementApprovalStatus,
@@ -943,6 +944,70 @@ describe("GroupsService", () => {
 
       await service.remove("G-CHILD");
       await service.remove("G-PARENT");
+    } finally {
+      restore();
+    }
+  });
+
+  runCase("group under12Pax default, update, and validation", async () => {
+    const { service, restore } = await createMemoryService();
+
+    try {
+      const defaultGroup = (await service.create(
+        createGroupPayload({
+          code: "G-U12-DEF",
+          pax: 45,
+        }),
+      )) as { under12Pax?: number };
+      expect(defaultGroup.under12Pax).toBe(0);
+
+      const withChildren = (await service.create(
+        createGroupPayload({
+          code: "G-U12-OK",
+          pax: 45,
+          under12Pax: 3,
+        }),
+      )) as { under12Pax?: number };
+      expect(withChildren.under12Pax).toBe(3);
+
+      const identityWithChildren = (await service.createIdentity({
+        code: "G-U12-ID",
+        name: "Identity U12",
+        pax: 45,
+        under12Pax: 4,
+      })) as { under12Pax?: number };
+      expect(identityWithChildren.under12Pax).toBe(4);
+
+      const updated = (await service.update("G-U12-OK", {
+        under12Pax: 5,
+      })) as { under12Pax?: number };
+      expect(updated.under12Pax).toBe(5);
+
+      await expect(
+        service.create(
+          createGroupPayload({
+            code: "G-U12-BAD-1",
+            pax: 45,
+            under12Pax: 45,
+          }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.create(
+          createGroupPayload({
+            code: "G-U12-BAD-2",
+            pax: 45,
+            under12Pax: -1,
+          }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.update("G-U12-OK", {
+          pax: 4,
+        }),
+      ).rejects.toThrow(BadRequestException);
     } finally {
       restore();
     }

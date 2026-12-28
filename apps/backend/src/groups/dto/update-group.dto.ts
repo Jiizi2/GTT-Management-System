@@ -44,6 +44,12 @@ export class UpdateGroupDto {
   @Min(1)
   pax?: number;
 
+  @ApiPropertyOptional({ example: 0, minimum: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  under12Pax?: number;
+
   @ApiPropertyOptional({ example: 2, minimum: 1 })
   @IsOptional()
   @IsInt()

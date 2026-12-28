@@ -72,6 +72,8 @@ export interface VisaDetailContextType {
   
   // Computed values
   totalPax: number;
+  under12Pax: number;
+  agreementRequiredPax: number;
   requiredBusCount: number;
   durationDays: number;
   agreementDateRange: {

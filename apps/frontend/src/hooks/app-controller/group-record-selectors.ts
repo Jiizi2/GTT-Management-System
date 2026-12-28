@@ -11,6 +11,7 @@ import {
   getItineraryIsoDate,
   getMinimumBusCountForPax,
   musyrifAvatar,
+  resolveUnder12Pax,
   shiftIsoDate,
 } from "../../shared/app-domain";
 import type { GroupData, NavId } from "../../shared/app-domain";
@@ -390,6 +391,7 @@ export function buildLocalIdentityGroup(identity: GroupIdentityDraftPayload): Gr
     status: "Entry Only",
     tone: "active",
     pax,
+    under12Pax: resolveUnder12Pax(pax, identity.under12Pax ?? 0),
     totalBuses: identity.totalBuses ?? getMinimumBusCountForPax(pax),
     packageName: identity.packageName?.trim() || "Pending Package",
     durationDays: resolvedDurationDays,

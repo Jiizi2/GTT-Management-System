@@ -17,7 +17,7 @@ import {
 import * as Domain from "../../../shared/app-domain";
 import { validateConnectedAgreementDates } from "../../../shared/agreement-date-validation";
 
-const { isIsoDateValue, formatVisaShortDate } = Domain;
+const { isIsoDateValue, formatVisaShortDate, resolveAgreementRequiredPax } = Domain;
 
 const agreementWarnClassName =
   "flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800";
@@ -159,7 +159,7 @@ function AgreementInboxDraftAssignmentList({
     };
 
     const targetNights = getStayNights(coverageStartIso, coverageEndIso);
-    const requiredPax = Math.max(1, group?.pax ?? 1);
+    const requiredPax = resolveAgreementRequiredPax(group?.pax ?? 1, group?.under12Pax);
 
     return drafts
       .filter((draft) => {
@@ -224,7 +224,7 @@ function AgreementInboxDraftAssignmentList({
         };
       })
       .filter((item) => item.minRemaining >= requiredPax);
-  }, [drafts, city, coverageStartIso, coverageEndIso, group?.pax]);
+  }, [drafts, city, coverageStartIso, coverageEndIso, group?.pax, group?.under12Pax]);
 
   const fullCoverageDrafts = useMemo(() => eligibleDrafts.filter((d) => d.isFullCoverage), [eligibleDrafts]);
   const partialCoverageDrafts = useMemo(() => eligibleDrafts.filter((d) => !d.isFullCoverage), [eligibleDrafts]);
@@ -400,7 +400,8 @@ export function HotelAgreementSection() {
     group,
     familyGroups,
     activeGroupCode,
-    totalPax,
+    under12Pax,
+    agreementRequiredPax,
     makkahAgreements,
     madinahAgreements,
     availableAgreementDraftsByCity,
@@ -616,11 +617,12 @@ export function HotelAgreementSection() {
           </span>
           <p>
             <span className="sm:hidden">
-              {makkahAssigned}/{totalPax} Pax - {makkahMissing > 0 ? `${makkahMissing} missing` : "All assigned"}
+              {makkahAssigned}/{agreementRequiredPax} Pax - {makkahMissing > 0 ? `${makkahMissing} missing` : "All assigned"}
             </span>
             <span className="hidden sm:inline">
-              Total Pax: {makkahAssigned} / {totalPax} -{" "}
+              Total Pax: {makkahAssigned} / {agreementRequiredPax} -{" "}
               {makkahMissing > 0 ? `${makkahMissing} pax missing hotel in Makkah` : "All pax assigned"}
+              {under12Pax > 0 ? ` (${under12Pax} anak <12 th dikecualikan)` : ""}
             </span>
           </p>
         </div>
@@ -786,11 +788,12 @@ export function HotelAgreementSection() {
           </span>
           <p>
             <span className="sm:hidden">
-              {madinahAssigned}/{totalPax} Pax - {madinahMissing > 0 ? `${madinahMissing} missing` : "All assigned"}
+              {madinahAssigned}/{agreementRequiredPax} Pax - {madinahMissing > 0 ? `${madinahMissing} missing` : "All assigned"}
             </span>
             <span className="hidden sm:inline">
-              Total Pax: {madinahAssigned} / {totalPax} -{" "}
+              Total Pax: {madinahAssigned} / {agreementRequiredPax} -{" "}
               {madinahMissing > 0 ? `${madinahMissing} pax missing hotel in Madinah` : "All pax assigned"}
+              {under12Pax > 0 ? ` (${under12Pax} anak <12 th dikecualikan)` : ""}
             </span>
           </p>
         </div>
