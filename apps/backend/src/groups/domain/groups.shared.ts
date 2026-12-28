@@ -29,6 +29,22 @@ export function validateTravelDateRangeOrThrow(arrivalDateIso: string, returnDat
   }
 }
 
+export function validateUnder12PaxOrThrow(pax: number, under12Pax?: number | null): number {
+  const normalized = under12Pax ?? 0;
+  if (!Number.isInteger(normalized) || normalized < 0 || normalized >= pax) {
+    throw new BadRequestException(
+      "Jumlah anak di bawah 12 tahun harus 0 atau lebih dan kurang dari total pax.",
+    );
+  }
+  return normalized;
+}
+
+export function resolveAgreementRequiredPax(pax: number, under12Pax?: number | null): number {
+  const safePax = Math.max(1, Math.floor(pax));
+  const safeUnder12 = Math.max(0, Math.min(Math.max(0, safePax - 1), Math.floor(under12Pax ?? 0)));
+  return Math.max(1, safePax - safeUnder12);
+}
+
 function normalizeChecklistIdentityPart(value: string): string {
   return value.trim().toUpperCase();
 }

@@ -166,6 +166,7 @@ export const backendGroupRecordSchema = z
     returnDate: backendDateValueSchema.nullable().optional(),
     tone: z.string().optional(),
     pax: z.number().optional(),
+    under12Pax: z.number().optional(),
     totalBuses: z.number().nullable().optional(),
     packageName: z.string().optional(),
     durationDays: z.number().optional(),

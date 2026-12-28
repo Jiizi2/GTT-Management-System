@@ -51,6 +51,7 @@ export function InputItineraryScreen({
     isIdentityOnlyMode,
     isScheduleOnlyMode,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     enabledBaseTripCount,
     isBaseTripSaveDisabled,
     isFirstBaseTripStep,
@@ -87,6 +88,7 @@ export function InputItineraryScreen({
         <GroupInformationForm
           isScheduleOnlyMode={isScheduleOnlyMode}
           paxCount={effectivePaxCountValue}
+          under12PaxCount={effectiveUnder12PaxValue}
           handlePaxCountChange={handlePaxCountChange}
           minimumBusCount={validationState.minimumBusCount}
           safePaxForBusRule={validationState.safePaxForBusRule}

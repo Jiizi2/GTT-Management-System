@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Group" ADD COLUMN "under12Pax" INTEGER NOT NULL DEFAULT 0;

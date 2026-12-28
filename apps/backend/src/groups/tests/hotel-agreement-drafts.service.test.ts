@@ -619,4 +619,81 @@ describe("HotelAgreementDrafts", () => {
       restore();
     }
   });
+
+  runCase("hotel agreement draft assigns agreementRequiredPax excluding under12Pax", async () => {
+    const { groupsService, draftsService, restore } = await createMemoryServices();
+
+    try {
+      await groupsService.create(
+        createGroupPayload({
+          code: "GROUP-U12-A",
+          pax: 45,
+          under12Pax: 3,
+          arrivalDate: "2026-06-10",
+          returnDate: "2026-06-18",
+        }),
+      );
+
+      const exactDraft = (await draftsService.create({
+        city: AgreementCity.MAKKAH,
+        hotelName: "Swissotel U12",
+        agreementNumber: "AG-U12-42",
+        pax: 42,
+        status: AgreementApprovalStatus.APPROVED,
+        stayStart: "2026-06-10",
+        stayEnd: "2026-06-14",
+      })) as { id: string };
+
+      const assignedExact = (await draftsService.assign(exactDraft.id, {
+        groupCode: "GROUP-U12-A",
+      })) as { remainingPax: number; assignedGroups: Array<{ groupCode: string; pax: number }> };
+
+      expect(assignedExact.remainingPax).toBe(0);
+      expect(assignedExact.assignedGroups).toEqual([{ groupCode: "GROUP-U12-A", pax: 42 }]);
+
+      const groupA = (await groupsService.findOneByIdOrCode("GROUP-U12-A")) as {
+        visaSetup?: { hotelAgreements?: Array<{ pax: number }> };
+      };
+      expect(groupA.visaSetup?.hotelAgreements?.[0]?.pax).toBe(42);
+
+      await groupsService.create(
+        createGroupPayload({
+          code: "GROUP-U12-B",
+          pax: 45,
+          under12Pax: 3,
+          arrivalDate: "2026-06-10",
+          returnDate: "2026-06-18",
+        }),
+      );
+
+      const sharedDraft = (await draftsService.create({
+        city: AgreementCity.MADINAH,
+        hotelName: "Pullman U12 Shared",
+        agreementNumber: "AG-U12-84",
+        pax: 84,
+        status: AgreementApprovalStatus.APPROVED,
+        stayStart: "2026-06-14",
+        stayEnd: "2026-06-18",
+      })) as { id: string };
+
+      const afterFirst = (await draftsService.assign(sharedDraft.id, {
+        groupCode: "GROUP-U12-A",
+      })) as { remainingPax: number };
+      expect(afterFirst.remainingPax).toBe(42);
+
+      const afterSecond = (await draftsService.assign(sharedDraft.id, {
+        groupCode: "GROUP-U12-B",
+      })) as { remainingPax: number; assignedGroups: Array<{ groupCode: string; pax: number }> };
+      expect(afterSecond.remainingPax).toBe(0);
+      expect(afterSecond.assignedGroups).toEqual(
+        expect.arrayContaining([
+          { groupCode: "GROUP-U12-A", pax: 42 },
+          { groupCode: "GROUP-U12-B", pax: 42 },
+        ]),
+      );
+      expect(afterSecond.assignedGroups.length).toBe(2);
+    } finally {
+      restore();
+    }
+  });
 });

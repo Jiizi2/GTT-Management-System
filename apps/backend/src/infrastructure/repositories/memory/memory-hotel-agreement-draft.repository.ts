@@ -7,6 +7,7 @@ import {
   AssignHotelAgreementDraftDto,
 } from "../../../groups/dto/hotel-agreement-draft.dto";
 import { toIsoDateOnly, isIsoDateOnly } from "../../../utils/date-helpers";
+import { resolveAgreementRequiredPax } from "../../../groups/domain/groups.shared";
 import { randomUUID } from "node:crypto";
 
 type DraftStatusFilter = "assigned" | "unassigned";
@@ -52,6 +53,7 @@ type GroupSnapshot = {
   code?: unknown;
   agentId?: unknown;
   pax?: unknown;
+  under12Pax?: unknown;
   arrivalDate?: Date | string | null;
   returnDate?: Date | string | null;
   visaSetup?: { hotelAgreements?: GroupHotelAgreementSnapshot[] } | null;
@@ -503,7 +505,11 @@ export class MemoryHotelAgreementDraftRepository implements HotelAgreementDraftR
       throw new ConflictException(`Agreement ${draft.agreementNumber} is already assigned to group '${targetGroup.code}'.`);
     }
 
-    const paxToAssign = Math.min(readNumber(targetGroup.pax) ?? 0, minRemaining);
+    const agreementRequiredPax = resolveAgreementRequiredPax(
+      readNumber(targetGroup.pax) ?? 0,
+      readNumber(targetGroup.under12Pax) ?? 0,
+    );
+    const paxToAssign = Math.min(agreementRequiredPax, minRemaining);
 
     const groupHotelPayload = {
       ...this.toGroupHotelPayload(draft, draft.id),

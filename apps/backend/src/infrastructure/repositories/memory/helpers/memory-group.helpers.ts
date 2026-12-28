@@ -24,10 +24,12 @@ import { resolveAgreementDrivenVisaStatus } from "../../../../groups/domain/visa
 import { resolveItineraryTitle } from "../../../../groups/domain/groups-itinerary-title";
 import {
   parseIsoDateOnly,
+  resolveAgreementRequiredPax,
   toChecklistAssignmentSyncResult,
   toIsoDateOnly,
   toShortDateLabel,
   validateTravelDateRangeOrThrow,
+  validateUnder12PaxOrThrow,
 } from "../../../../groups/domain/groups.shared";
 import type {
   ChecklistAssignmentSyncResult,
@@ -146,6 +148,7 @@ type MemoryGroupPayloadFields = Pick<
   | "returnDate"
   | "tone"
   | "pax"
+  | "under12Pax"
   | "totalBuses"
   | "packageName"
   | "durationDays"
@@ -182,6 +185,7 @@ export function buildMemoryGroupPayloadFields(payload: CreateGroupDto): MemoryGr
     returnDate: toIsoDateOnlyLocal(payload.returnDate),
     tone: payload.tone ?? GroupTone.ACTIVE,
     pax: payload.pax,
+    under12Pax: payload.under12Pax ?? 0,
     totalBuses: payload.totalBuses ?? null,
     packageName: payload.packageName.trim(),
     durationDays: payload.durationDays,
@@ -381,6 +385,7 @@ export function createDefaultMemoryGroups(): MemoryGroupRecord[] {
       returnDate: departureIso,
       tone: GroupTone.ACTIVE,
       pax: 45,
+      under12Pax: 0,
       totalBuses: 1,
       packageName: "Umrah Plus",
       durationDays: 9,
@@ -772,6 +777,12 @@ export function updateInMemory(
     : current.returnDate;
   validateTravelDateRangeOrThrow(nextArrivalDate, nextReturnDate);
 
+  const nextPax = payload.pax ?? current.pax;
+  const nextUnder12Pax = payload.under12Pax ?? current.under12Pax ?? 0;
+  if (payload.pax !== undefined || payload.under12Pax !== undefined) {
+    validateUnder12PaxOrThrow(nextPax, nextUnder12Pax);
+  }
+
   const updated: MemoryGroupRecord = {
     ...current,
     code: nextCode ?? current.code,
@@ -780,7 +791,8 @@ export function updateInMemory(
     arrivalDate: nextArrivalDate,
     returnDate: nextReturnDate,
     tone: payload.tone ?? current.tone,
-    pax: payload.pax ?? current.pax,
+    pax: nextPax,
+    under12Pax: nextUnder12Pax,
     totalBuses: payload.totalBuses ?? current.totalBuses,
     packageName: payload.packageName?.trim() ?? current.packageName,
     durationDays: payload.durationDays ?? current.durationDays,
@@ -1214,6 +1226,7 @@ export function projectMemoryGroupRecord(
     returnDate: group.returnDate,
     tone: group.tone,
     pax: group.pax,
+    under12Pax: group.under12Pax ?? 0,
     totalBuses: group.totalBuses,
     packageName: group.packageName,
     durationDays: group.durationDays,
@@ -1252,13 +1265,14 @@ function matchesMemoryFilter(item: MemoryGroupRecord, filter: GroupListFilter, a
     if (!item.visaSetup) {
       return true;
     }
+    const requiredPax = resolveAgreementRequiredPax(item.pax, item.under12Pax);
     const makkahPax = item.visaSetup.hotelAgreements
       .filter((h) => h.city === "MAKKAH")
       .reduce((sum, h) => sum + h.pax, 0);
     const madinahPax = item.visaSetup.hotelAgreements
       .filter((h) => h.city === "MADINAH")
       .reduce((sum, h) => sum + h.pax, 0);
-    return makkahPax < item.pax || madinahPax < item.pax;
+    return makkahPax < requiredPax || madinahPax < requiredPax;
   }
 
   return item.visaSetup?.paymentStatus !== VisaPaymentStatus.PAID;

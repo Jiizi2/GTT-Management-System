@@ -465,6 +465,7 @@ export class GroupsService {
       returnDate,
       tone: GroupTone.ACTIVE,
       pax: payload.pax ?? 1,
+      under12Pax: payload.under12Pax ?? 0,
       totalBuses: payload.totalBuses,
       packageName,
       durationDays,

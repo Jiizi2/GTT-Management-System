@@ -273,4 +273,18 @@ describe("GroupsPrismaWriteBuilders", () => {
       "g links glinks builder test group buildertestgroup active standard gold standardgold",
     );
   });
+
+  runCase("prisma write builder under12Pax default and explicit mapping", () => {
+    const defaultCreate = buildGroupCreateData(createPayload(), "G-U12-DEF") as { under12Pax?: number };
+    const explicitCreate = buildGroupCreateData(createPayload({ under12Pax: 3 }), "G-U12-EXP") as {
+      under12Pax?: number;
+    };
+    const explicitReplace = buildGroupReplaceData(createPayload({ under12Pax: 5 }), "G-U12-REP") as {
+      under12Pax?: number;
+    };
+
+    expect(defaultCreate.under12Pax).toBe(0);
+    expect(explicitCreate.under12Pax).toBe(3);
+    expect(explicitReplace.under12Pax).toBe(5);
+  });
 });

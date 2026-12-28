@@ -167,6 +167,7 @@ export type GroupData = {
   lifecycleStatus?: GroupLifecycleStatus;
   tone: StatusTone;
   pax: number;
+  under12Pax?: number;
   totalBuses?: number;
   packageName: string;
   durationDays: number;
@@ -361,6 +362,8 @@ export type VisaTrackingRow = {
   groupCode: string;
   groupName: string;
   pax: number;
+  under12Pax?: number;
+  agreementRequiredPax?: number;
   packageName: string;
   issuedDateIso: string;
   departureIso: string;
@@ -426,6 +429,7 @@ export type NewGroupItineraryDraft = {
   groupCode?: string;
   groupName?: string;
   pax?: number;
+  under12Pax?: number;
   totalBuses?: number;
   packageName?: string;
   startDate?: string;

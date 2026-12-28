@@ -11,6 +11,8 @@ import {
   hasMissingHotelAllocation,
   isIsoDateValue,
   isVisaRowActionRequired,
+  resolveAgreementRequiredPax,
+  resolveUnder12Pax,
   resolveVisaAgreementDateRange,
   resolveVisaAgreementNumber,
   resolveVisaProvider,
@@ -684,5 +686,85 @@ describe("visa-domain", () => {
     }
   });
   runCase("inclusive days counting helper", testGetInclusiveDays);
+  runCase("under12Pax agreement calculation, filtering, and WhatsApp notes", () => {
+    assert.equal(resolveUnder12Pax(45, undefined), 0);
+    assert.equal(resolveUnder12Pax(45, 3), 3);
+    assert.equal(resolveUnder12Pax(45, 99), 44);
+    assert.equal(resolveUnder12Pax(45, -2), 0);
+
+    assert.equal(resolveAgreementRequiredPax(45, 0), 45);
+    assert.equal(resolveAgreementRequiredPax(45, 3), 42);
+    assert.equal(resolveAgreementRequiredPax(45, 50), 1);
+
+    const satisfiedRow = createVisaRow({
+      pax: 45,
+      under12Pax: 3,
+      agreementRequiredPax: 42,
+      makkahVerified: 42,
+      madinahVerified: 42,
+    });
+    assert.equal(hasMissingHotelAllocation(satisfiedRow), false);
+
+    const shortRow = createVisaRow({
+      pax: 45,
+      under12Pax: 3,
+      agreementRequiredPax: 42,
+      makkahVerified: 41,
+      madinahVerified: 42,
+    });
+    assert.equal(hasMissingHotelAllocation(shortRow), true);
+
+    const draft42: HotelAgreementDraft = {
+      id: "draft-42",
+      agentId: "agent-1",
+      city: "makkah",
+      agentName: "Agent A",
+      hotelName: "Swissotel",
+      agreementNumber: "AG-42",
+      pax: 42,
+      remainingPax: 42,
+      status: "Approved",
+      stayStartIso: "2026-04-10",
+      stayEndIso: "2026-04-14",
+      notes: "",
+      assignmentStatus: "Unassigned",
+      createdAtIso: "2026-04-01T00:00:00Z",
+      updatedAtIso: "2026-04-01T00:00:00Z",
+    };
+    const filteredForAdultOnly = filterAgreementDrafts([draft42], {
+      groupArrivalDate: "2026-04-10",
+      groupReturnDate: "2026-04-18",
+      totalPax: resolveAgreementRequiredPax(45, 3),
+      connectedAgreementKeys: new Set(),
+    });
+    assert.equal(filteredForAdultOnly.makkah.length, 1);
+
+    const singleUnder12Group = createGroupWithVisaHotels({
+      makkahHotels: [createAgreementHotel({ pax: 42 })],
+      madinahHotels: [createAgreementHotel({ id: "mad-1", pax: 42 })],
+    });
+    singleUnder12Group.code = "9017009999";
+    singleUnder12Group.pax = 45;
+    singleUnder12Group.under12Pax = 3;
+
+    const singleWhatsapp = generateWhatsappCopyText(singleUnder12Group);
+    assert.equal(singleWhatsapp.includes("9017009999 *( 45 PAX — 42 Adult + 3 Child <12 yrs )*"), true);
+
+    const singleHijazi = generateMuassasahHijaziWhatsappCopyText(singleUnder12Group);
+    assert.equal(singleHijazi.includes("NO OF PAX : 45 (42 Adult + 3 Child <12 yrs)"), true);
+
+    const secondGroup: GroupData = {
+      ...singleUnder12Group,
+      code: "9017008888",
+      pax: 30,
+      under12Pax: 0,
+    };
+    const multiWhatsapp = generateWhatsappCopyText(singleUnder12Group, [singleUnder12Group, secondGroup]);
+    assert.equal(multiWhatsapp.includes("├─ 9017009999 (45 PAX — 3 Child <12 yrs)"), true);
+    assert.equal(multiWhatsapp.includes("└─ 9017008888 (30 PAX)"), true);
+    assert.equal(multiWhatsapp.includes("*TOTAL: 75 PAX (72 Adult + 3 Child <12 yrs)*"), true);
+    assert.equal(multiWhatsapp.includes("*9017009999 (45 PAX — 42 Adult + 3 Child <12 yrs)*"), true);
+    assert.equal(multiWhatsapp.includes("*9017008888 (30 PAX)*"), true);
+  });
 });
 

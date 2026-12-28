@@ -30,6 +30,7 @@ type BackendCreateGroupPayload = {
   returnDate: string;
   tone: "ACTIVE" | "INACTIVE";
   pax: number;
+  under12Pax?: number;
   totalBuses?: number;
   packageName: string;
   durationDays: number;
@@ -155,6 +156,7 @@ export type GroupIdentityDraftPayload = {
   groupName?: string;
   packageName?: string;
   pax?: number;
+  under12Pax?: number;
   totalBuses?: number;
   arrivalDate?: string;
   returnDate?: string;
@@ -175,6 +177,7 @@ export function mapGroupIdentityDraftToBackendPayload(identity: GroupIdentityDra
     name: identity.groupName?.trim() || undefined,
     packageName: identity.packageName?.trim() || undefined,
     pax: identity.pax,
+    under12Pax: identity.under12Pax ?? 0,
     totalBuses: identity.totalBuses,
     arrivalDate: identity.arrivalDate?.trim() || undefined,
     returnDate: identity.returnDate?.trim() || undefined,
@@ -215,6 +218,7 @@ export function mapGroupUpdateToBackendPayload(group: GroupData) {
     returnDate,
     tone: mapToneToBackend(group.tone),
     pax: group.pax,
+    under12Pax: group.under12Pax ?? 0,
     totalBuses: group.totalBuses,
     packageName: group.packageName.trim(),
     durationDays: group.durationDays,
@@ -380,6 +384,7 @@ export function mapGroupToBackendPayload(group: GroupData): BackendCreateGroupPa
     returnDate,
     tone: mapToneToBackend(group.tone),
     pax: group.pax,
+    under12Pax: group.under12Pax ?? 0,
     totalBuses: group.totalBuses,
     packageName: group.packageName.trim(),
     durationDays: group.durationDays,

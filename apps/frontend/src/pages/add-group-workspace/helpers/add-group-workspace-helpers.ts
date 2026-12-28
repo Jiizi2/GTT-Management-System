@@ -57,6 +57,7 @@ export type EffectiveGroupIdentityState = {
   effectiveGroupName: string;
   effectivePackageType: string;
   effectivePaxCountValue: string;
+  effectiveUnder12PaxValue: string;
   effectiveTotalBusRequiredValue: string;
   effectiveStartDate: string;
   effectiveEndDate: string;
@@ -72,6 +73,7 @@ export type InputItineraryValidationState = {
   minimumBusCount: number;
   isTotalBusRequiredValid: boolean;
   isTotalBusBelowMinimum: boolean;
+  isUnder12PaxInvalid: boolean;
   isGroupInformationComplete: boolean;
   isGroupReadyForItinerary: boolean;
   showFlightNumberField: boolean;
@@ -293,6 +295,7 @@ export function resolveEffectiveGroupIdentityState({
   groupName,
   packageType,
   paxCount,
+  under12PaxCount,
   totalBusRequired,
   startDate,
   endDate,
@@ -307,6 +310,7 @@ export function resolveEffectiveGroupIdentityState({
   groupName: string;
   packageType: string;
   paxCount: string;
+  under12PaxCount?: string;
   totalBusRequired: string;
   startDate: string;
   endDate: string;
@@ -322,6 +326,10 @@ export function resolveEffectiveGroupIdentityState({
   const effectivePackageType = isScheduleOnlyMode ? (identityDraft?.packageName ?? packageType) : packageType;
   const effectivePaxCountValue =
     isScheduleOnlyMode && typeof identityDraft?.pax === "number" ? String(identityDraft.pax) : paxCount;
+  const effectiveUnder12PaxValue =
+    isScheduleOnlyMode && typeof identityDraft?.under12Pax === "number"
+      ? String(identityDraft.under12Pax)
+      : (under12PaxCount ?? "0");
   const effectiveTotalBusRequiredValue =
     isScheduleOnlyMode && typeof identityDraft?.totalBuses === "number"
       ? String(identityDraft.totalBuses)
@@ -343,6 +351,7 @@ export function resolveEffectiveGroupIdentityState({
     effectiveGroupName,
     effectivePackageType,
     effectivePaxCountValue,
+    effectiveUnder12PaxValue,
     effectiveTotalBusRequiredValue,
     effectiveStartDate,
     effectiveEndDate,
@@ -357,6 +366,7 @@ export function buildInputItineraryValidationState({
   effectiveGroupName,
   effectivePackageType,
   effectivePaxCountValue,
+  effectiveUnder12PaxValue,
   effectiveTotalBusRequiredValue,
   effectiveStartDate,
   effectiveEndDate,
@@ -368,6 +378,7 @@ export function buildInputItineraryValidationState({
   effectiveGroupName: string;
   effectivePackageType: string;
   effectivePaxCountValue: string;
+  effectiveUnder12PaxValue?: string;
   effectiveTotalBusRequiredValue: string;
   effectiveStartDate: string;
   effectiveEndDate: string;
@@ -382,6 +393,14 @@ export function buildInputItineraryValidationState({
   const parsedTotalBusRequired = Number.parseInt(effectiveTotalBusRequiredValue, 10);
   const isTotalBusRequiredValid = Number.isFinite(parsedTotalBusRequired) && parsedTotalBusRequired > 0;
   const isTotalBusBelowMinimum = isTotalBusRequiredValid && parsedTotalBusRequired < minimumBusCount;
+  const normalizedUnder12Text = (effectiveUnder12PaxValue ?? "0").trim();
+  const isUnder12FormatValid = /^\d+$/.test(normalizedUnder12Text);
+  const parsedUnder12Pax = isUnder12FormatValid ? Number.parseInt(normalizedUnder12Text, 10) : -1;
+  const isPaxCountValid = Number.isFinite(parsedPaxCount) && parsedPaxCount > 0;
+  const isUnder12PaxInvalid =
+    !isUnder12FormatValid ||
+    parsedUnder12Pax < 0 ||
+    (isPaxCountValid && parsedUnder12Pax >= parsedPaxCount);
 
   const isGroupInformationComplete =
     !!effectiveGroupCode.trim() &&
@@ -393,7 +412,8 @@ export function buildInputItineraryValidationState({
     !!effectiveEndDate &&
     !!effectiveMusyrifName.trim() &&
     !!effectiveMusyrifPhone.trim();
-  const isGroupReadyForItinerary = isGroupInformationComplete && !hasInvalidDateRange && !isTotalBusBelowMinimum;
+  const isGroupReadyForItinerary =
+    isGroupInformationComplete && !hasInvalidDateRange && !isTotalBusBelowMinimum && !isUnder12PaxInvalid;
 
   // Mirror buildItineraryItemFromEditForm: fall back to the legacy `transferByTrain`
   // flag when a form carries no explicit transport mode (older payloads / tests),
@@ -429,6 +449,7 @@ export function buildInputItineraryValidationState({
     minimumBusCount,
     isTotalBusRequiredValid,
     isTotalBusBelowMinimum,
+    isUnder12PaxInvalid,
     isGroupInformationComplete,
     isGroupReadyForItinerary,
     showFlightNumberField,

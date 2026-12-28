@@ -50,6 +50,7 @@ import {
   toIsoDateOnly,
   toUtcMidnightDate,
   validateTravelDateRangeOrThrow,
+  validateUnder12PaxOrThrow,
 } from "../../../groups/domain/groups.shared";
 import {
   resolveGroupLifecycleStatus,
@@ -221,6 +222,7 @@ export class PrismaGroupRepository implements GroupRepository {
 
   async create(payload: CreateGroupDto): Promise<GroupDetailRecord> {
     this.validateCreateOrReplaceTravelDates(payload);
+    validateUnder12PaxOrThrow(payload.pax, payload.under12Pax);
     validateCreateOrReplaceHotelAgreementRules(payload);
     validateFlightLegRules(payload);
 
@@ -255,6 +257,7 @@ export class PrismaGroupRepository implements GroupRepository {
 
   async replace(idOrCode: string, payload: CreateGroupDto): Promise<GroupDetailRecord> {
     this.validateCreateOrReplaceTravelDates(payload);
+    validateUnder12PaxOrThrow(payload.pax, payload.under12Pax);
     validateCreateOrReplaceHotelAgreementRules(payload);
     validateFlightLegRules(payload);
 
@@ -430,12 +433,20 @@ export class PrismaGroupRepository implements GroupRepository {
         lifecycleStatus: true,
         arrivalDate: true,
         returnDate: true,
+        pax: true,
+        under12Pax: true,
         packageName: true,
       },
     });
 
     if (!current) {
       throw new NotFoundException(`Group '${idOrCode}' not found.`);
+    }
+
+    if (payload.pax !== undefined || payload.under12Pax !== undefined) {
+      const nextPax = payload.pax ?? current.pax;
+      const nextUnder12Pax = payload.under12Pax ?? current.under12Pax ?? 0;
+      validateUnder12PaxOrThrow(nextPax, nextUnder12Pax);
     }
 
     const nextCode = payload.code?.trim().toUpperCase();
@@ -484,6 +495,7 @@ export class PrismaGroupRepository implements GroupRepository {
         returnDate: payload.returnDate ? toUtcMidnightDate(nextReturnDateIso) : undefined,
         tone: payload.tone,
         pax: payload.pax,
+        under12Pax: payload.under12Pax,
         totalBuses: payload.totalBuses,
         packageName: payload.packageName?.trim(),
         durationDays: payload.durationDays,

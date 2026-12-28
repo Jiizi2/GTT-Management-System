@@ -174,6 +174,11 @@ export function GroupChecklistTab() {
             <div>
               <span className={detailKickerClassName}>Pilgrims</span>
               <p className="mt-2 text-[1.7rem] font-bold leading-none text-on-surface">{totalPax}</p>
+              {(group.under12Pax ?? 0) > 0 ? (
+                <p className="mt-1.5 text-xs font-medium leading-tight text-on-surface-variant/80">
+                  {group.under12Pax} anak &lt;12 th (butuh {Math.max(1, group.pax - (group.under12Pax ?? 0))} agreement)
+                </p>
+              ) : null}
               {familyGroups.length > 1 && (
                 <p className="mt-1.5 text-xs text-on-surface-variant/75 font-medium leading-tight">
                   Detail: {familyGroups.map((g) => `${g.code} ${g.pax} pax`).join(" dan ")}

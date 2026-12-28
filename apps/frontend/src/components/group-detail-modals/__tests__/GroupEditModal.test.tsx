@@ -74,5 +74,15 @@ describe('GroupEditModal', () => {
         render(<GroupEditModal {...propsWithoutParent} />);
       }).not.toThrow();
     });
+
+    it('should render Anak < 12 Tahun field with default 0 and explicit groupUnder12Pax', () => {
+      const { rerender } = render(<GroupEditModal {...defaultProps} />);
+      const input = screen.getByLabelText(/Anak < 12 Tahun/i) as HTMLInputElement;
+      expect(input.value).toBe('0');
+
+      rerender(<GroupEditModal {...defaultProps} groupUnder12Pax={3} />);
+      expect((screen.getByLabelText(/Anak < 12 Tahun/i) as HTMLInputElement).value).toBe('3');
+      expect(screen.getByText(/Kebutuhan agreement hotel: 42 pax/i)).toBeTruthy();
+    });
   });
 });

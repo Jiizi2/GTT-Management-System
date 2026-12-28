@@ -35,9 +35,11 @@ const {
   isTransferActivityType,
   normalizeAgreementCityKey,
   parseTimeForInput,
+  resolveAgreementRequiredPax,
   resolveFormTransportMode,
   resolveGroupCompleteness,
   resolveTotalBusCount,
+  resolveUnder12Pax,
   getTransportModeIcon,
   shouldShowFridayCityTourWarning,
 } = Domain;
@@ -164,6 +166,7 @@ function formatCompactAgreementStayRange(hotels: GroupAgreementHotel[]): string 
 function buildCompactAgreementSummary(group: GroupData, city: AgreementCityKey): CompactAgreementSummary {
   const hotels = getGroupAgreementHotelsByCity(group, city);
   const hotelCount = hotels.length;
+  const agreementRequiredPax = resolveAgreementRequiredPax(group.pax, group.under12Pax);
   const calculateTotalPax = (hotelsList: GroupAgreementHotel[]): number => {
     if (hotelsList.length === 0) {
       return 0;
@@ -191,7 +194,7 @@ function buildCompactAgreementSummary(group: GroupData, city: AgreementCityKey):
         minSum = sum;
       }
     }
-    return Math.min(group.pax, minSum);
+    return Math.min(agreementRequiredPax, minSum);
   };
   const totalPax = calculateTotalPax(hotels);
   const firstHotelName = hotels[0]?.hotelName.trim() ?? "";
@@ -201,7 +204,7 @@ function buildCompactAgreementSummary(group: GroupData, city: AgreementCityKey):
     city,
     cityLabel: fallbackCityLabel,
     hotelLabel: hotelCount > 0 ? formatAgreementHotelCount(hotelCount) : "Belum linked",
-    paxLabel: hotelCount > 0 ? `${totalPax}/${group.pax} pax` : `0/${group.pax} pax`,
+    paxLabel: hotelCount > 0 ? `${totalPax}/${agreementRequiredPax} pax` : `0/${agreementRequiredPax} pax`,
     stayLabel: hotelCount > 0 ? formatCompactAgreementStayRange(hotels) : "Agreement pending",
     primaryHotelLabel: firstHotelName || `${fallbackCityLabel} hotel pending`,
     isMissing: hotelCount === 0,
@@ -543,6 +546,7 @@ export function useGroupDetailDashboard({
     nextGroupCode?: string;
     nextGroupName?: string;
     nextPax?: number;
+    nextUnder12Pax?: number;
     nextTotalBuses?: number;
     nextArrivalDate?: string;
     nextReturnDate?: string;
@@ -555,6 +559,7 @@ export function useGroupDetailDashboard({
     const nextGroupCode = input.nextGroupCode ?? group.code;
     const nextGroupName = input.nextGroupName ?? group.name;
     const nextPax = input.nextPax ?? group.pax;
+    const nextUnder12Pax = input.nextUnder12Pax ?? group.under12Pax ?? 0;
     const nextTotalBuses = input.nextTotalBuses ?? group.totalBuses;
     const nextArrivalDate = input.nextArrivalDate ?? group.arrivalDate;
     const nextReturnDate = input.nextReturnDate ?? group.returnDate;
@@ -569,6 +574,7 @@ export function useGroupDetailDashboard({
       code: nextGroupCode.trim().toUpperCase(),
       name: nextGroupName.trim(),
       pax: nextPax,
+      under12Pax: nextUnder12Pax,
       totalBuses: nextTotalBuses,
       arrivalDate: nextArrivalDate,
       returnDate: nextReturnDate,
@@ -952,6 +958,7 @@ export function useGroupDetailDashboard({
     code: nextGroupCode,
     name: nextGroupName,
     pax: nextPax,
+    under12Pax: nextUnder12Pax,
     totalBuses: nextTotalBuses,
     arrivalDate: nextArrivalDate,
     returnDate: nextReturnDate,
@@ -960,6 +967,7 @@ export function useGroupDetailDashboard({
     code: string;
     name: string;
     pax: number;
+    under12Pax?: number;
     totalBuses: number;
     arrivalDate: string;
     returnDate: string;
@@ -968,6 +976,10 @@ export function useGroupDetailDashboard({
     const normalizedCurrentGroupCode = group.code.trim().toUpperCase();
     const normalizedCurrentGroupName = group.name.trim();
     const normalizedNextPax = Math.max(1, Math.floor(nextPax));
+    const normalizedNextUnder12Pax = resolveUnder12Pax(
+      normalizedNextPax,
+      nextUnder12Pax ?? group.under12Pax ?? 0,
+    );
     const normalizedNextTotalBuses = resolveTotalBusCount(normalizedNextPax, nextTotalBuses);
     const nextDurationDays = Math.max(
       1,
@@ -978,6 +990,7 @@ export function useGroupDetailDashboard({
       nextGroupCode === normalizedCurrentGroupCode &&
       nextGroupName === normalizedCurrentGroupName &&
       normalizedNextPax === group.pax &&
+      normalizedNextUnder12Pax === (group.under12Pax ?? 0) &&
       normalizedNextTotalBuses === requiredBusCount &&
       nextArrivalDate === group.arrivalDate &&
       nextReturnDate === group.returnDate &&
@@ -991,6 +1004,7 @@ export function useGroupDetailDashboard({
       nextGroupCode,
       nextGroupName,
       nextPax: normalizedNextPax,
+      nextUnder12Pax: normalizedNextUnder12Pax,
       nextTotalBuses: normalizedNextTotalBuses,
       nextArrivalDate,
       nextReturnDate,

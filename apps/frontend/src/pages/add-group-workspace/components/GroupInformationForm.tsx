@@ -7,6 +7,7 @@ import { useAgentsQuery } from "../../../hooks/use-agents-backend";
 interface GroupInformationFormProps {
   isScheduleOnlyMode: boolean;
   paxCount: string;
+  under12PaxCount?: string;
   handlePaxCountChange: (value: string) => void;
   minimumBusCount: number;
   safePaxForBusRule: number;
@@ -17,6 +18,7 @@ interface GroupInformationFormProps {
 export function GroupInformationForm({
   isScheduleOnlyMode,
   paxCount,
+  under12PaxCount = "0",
   handlePaxCountChange,
   minimumBusCount,
   safePaxForBusRule,
@@ -33,6 +35,11 @@ export function GroupInformationForm({
   if (isScheduleOnlyMode) {
     return null;
   }
+
+  const parsedUnder12 = /^\d+$/.test(under12PaxCount.trim()) ? Number.parseInt(under12PaxCount.trim(), 10) : 0;
+  const hasValidPositivePax = /^\d+$/.test(paxCount.trim()) && Number.parseInt(paxCount.trim(), 10) > 0;
+  const showAgreementPaxPreview =
+    hasValidPositivePax && parsedUnder12 > 0 && parsedUnder12 < safePaxForBusRule;
 
   const fieldClassName = "serene-field";
   const wideFieldClassName = `${fieldClassName} md:col-span-2`;
@@ -148,6 +155,21 @@ export function GroupInformationForm({
           </label>
 
           <label className={fieldClassName}>
+            <span>Anak &lt; 12 Tahun</span>
+            <input
+              className={inputClassName}
+              type="number"
+              min={0}
+              max={Math.max(0, safePaxForBusRule - 1)}
+              {...register("under12PaxCount")}
+              placeholder="0"
+            />
+            {identityErrors.under12PaxCount ? (
+              <p className="text-xs font-semibold text-error">{identityErrors.under12PaxCount.message}</p>
+            ) : null}
+          </label>
+
+          <label className={fieldClassName}>
             <span>Total Bus Grup</span>
             <input
               className={inputClassName}
@@ -169,6 +191,12 @@ export function GroupInformationForm({
               Minimum {minimumBusCount} bus for {safePaxForBusRule} pax (maximum 50 pax per bus). Trip bus needs are
               configured separately.
             </span>
+            {showAgreementPaxPreview ? (
+              <span className="mt-1 block font-semibold text-brand-primary">
+                Kebutuhan agreement hotel: {safePaxForBusRule - parsedUnder12} pax ({safePaxForBusRule} total −{" "}
+                {parsedUnder12} anak &lt;12 th).
+              </span>
+            ) : null}
           </p>
 
           <label className={fieldClassName}>

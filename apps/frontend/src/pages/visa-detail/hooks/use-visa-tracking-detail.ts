@@ -35,8 +35,10 @@ const {
   generateWhatsappCopyText,
   generateMuassasahHijaziWhatsappCopyText,
   getGroupAgreementHotelsByCity,
+  resolveAgreementRequiredPax,
   resolveGroupCompleteness,
   resolveTotalBusCount,
+  resolveUnder12Pax,
   resolveVisaAgreementDateRange,
   filterAgreementDrafts,
 } = Domain;
@@ -188,6 +190,8 @@ export function useVisaTrackingDetail({
   const primaryAgreementMessage = agreementIssues[0]?.message ?? "Agreement hotel sudah tersambung.";
 
   const totalPax = row.pax ?? group?.pax ?? 0;
+  const under12Pax = resolveUnder12Pax(Math.max(1, totalPax), group?.under12Pax ?? row.under12Pax);
+  const agreementRequiredPax = totalPax > 0 ? resolveAgreementRequiredPax(totalPax, under12Pax) : 0;
   const requiredBusCount = resolveTotalBusCount(totalPax, group?.totalBuses);
   const durationDays = group?.durationDays ?? 8;
   const agreementDateRange = resolveVisaAgreementDateRange(row, durationDays, group ?? undefined);
@@ -210,17 +214,17 @@ export function useVisaTrackingDetail({
       groupReturnDate: group?.returnDate,
       rowDepartureIso: row.departureIso,
       rowReturnIso: row.returnIso,
-      totalPax,
+      totalPax: agreementRequiredPax,
       connectedAgreementKeys,
     });
   }, [
     agreementDraftsQuery.data,
+    agreementRequiredPax,
     connectedAgreementKeys,
     group?.arrivalDate,
     group?.returnDate,
     row.departureIso,
     row.returnIso,
-    totalPax,
   ]);
   
   const assignedDraftByAgreementId = useMemo(() => {
@@ -258,10 +262,10 @@ export function useVisaTrackingDetail({
     return draftByAgreementId;
   }, [agreementDraftsQuery.data, madinahAgreements, makkahAgreements, row.groupCode]);
 
-  const makkahAssigned = Math.min(totalPax, row.makkahVerified);
-  const madinahAssigned = Math.min(totalPax, row.madinahVerified);
-  const makkahMissing = Math.max(0, totalPax - makkahAssigned);
-  const madinahMissing = Math.max(0, totalPax - madinahAssigned);
+  const makkahAssigned = Math.min(agreementRequiredPax, row.makkahVerified);
+  const madinahAssigned = Math.min(agreementRequiredPax, row.madinahVerified);
+  const makkahMissing = Math.max(0, agreementRequiredPax - makkahAssigned);
+  const madinahMissing = Math.max(0, agreementRequiredPax - madinahAssigned);
 
   const visaTone: Tone = row.visaStatus === "Issued" ? "success" : row.visaStatus === "Pending" ? "warning" : "muted";
   const paymentTone: Tone = paymentStatus === "Paid" ? "success" : paymentStatus === "Unpaid" ? "warning" : "muted";
@@ -321,7 +325,7 @@ export function useVisaTrackingDetail({
         sourceDraftId: undefined,
         hotelName: "",
         agreementNumber: "",
-        pax: totalPax.toString(),
+        pax: agreementRequiredPax.toString(),
         status: "Waiting for Approval",
         stayStartIso: city === "makkah" ? cityRange.makkahStartIso : cityRange.madinahStartIso,
         stayEndIso: city === "makkah" ? cityRange.makkahEndIso : cityRange.madinahEndIso,
@@ -332,7 +336,7 @@ export function useVisaTrackingDetail({
       sourceDraftId: currentHotel?.sourceDraftId?.trim() || undefined,
       hotelName: currentHotel?.hotelName?.trim() || "",
       agreementNumber: currentHotel?.agreementNumber?.trim() || "",
-      pax: currentHotel?.pax?.toString() || totalPax.toString(),
+      pax: currentHotel?.pax?.toString() || agreementRequiredPax.toString(),
       status: currentHotel?.status ?? "Waiting for Approval",
       stayStartIso:
         currentHotel?.stayStartIso?.trim() ||
@@ -340,7 +344,7 @@ export function useVisaTrackingDetail({
       stayEndIso:
         currentHotel?.stayEndIso?.trim() || (city === "makkah" ? cityRange.makkahEndIso : cityRange.madinahEndIso),
     };
-  }, [group, row, durationDays, totalPax]);
+  }, [group, row, durationDays, agreementRequiredPax]);
 
   const buildHotelDraftFromAgreement = (agreement: GroupAgreementHotel): VisaHotelEditFormState => ({
     sourceDraftId: agreement.sourceDraftId?.trim() || undefined,
@@ -490,6 +494,7 @@ export function useVisaTrackingDetail({
     code,
     name,
     pax,
+    under12Pax: nextUnder12Pax,
     totalBuses,
     arrivalDate,
     returnDate,
@@ -498,6 +503,7 @@ export function useVisaTrackingDetail({
     code: string;
     name: string;
     pax: number;
+    under12Pax?: number;
     totalBuses: number;
     arrivalDate: string;
     returnDate: string;
@@ -508,6 +514,7 @@ export function useVisaTrackingDetail({
     }
 
     const normalizedPax = Math.max(1, Math.floor(pax));
+    const normalizedUnder12Pax = resolveUnder12Pax(normalizedPax, nextUnder12Pax ?? group.under12Pax ?? 0);
     const normalizedTotalBuses = resolveTotalBusCount(normalizedPax, totalBuses);
     const nextDurationDays = Math.max(
       1,
@@ -520,6 +527,7 @@ export function useVisaTrackingDetail({
         code,
         name,
         pax: normalizedPax,
+        under12Pax: normalizedUnder12Pax,
         totalBuses: normalizedTotalBuses,
         arrivalDate,
         returnDate,
@@ -621,7 +629,11 @@ export function useVisaTrackingDetail({
     });
     const stayStartIso = (selectedStart || draft.stayStartIso || "").trim();
     const stayEndIso = (selectedEnd || draft.stayEndIso || "").trim();
-    const assignedPax = Math.max(1, group?.pax ?? totalPax ?? 1);
+    const requiredForGroup = resolveAgreementRequiredPax(
+      group?.pax ?? totalPax ?? 1,
+      group?.under12Pax ?? row.under12Pax,
+    );
+    const assignedPax = Math.max(1, Math.min(requiredForGroup, draft.remainingPax ?? draft.pax));
     const cityKey = draft.city === "makkah" ? "makkahHotels" : "madinahHotels";
     const optimisticAgreement: GroupAgreementHotel = {
       id: `optimistic-${draft.id}-${activeGroupCode}`,
@@ -959,6 +971,8 @@ export function useVisaTrackingDetail({
     
     // Computed values
     totalPax,
+    under12Pax,
+    agreementRequiredPax,
     requiredBusCount,
     durationDays,
     agreementDateRange,

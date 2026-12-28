@@ -264,6 +264,7 @@ export function GroupDetail({
                 groupCode={group.code}
                 groupName={group.name}
                 groupPax={group.pax}
+                groupUnder12Pax={group.under12Pax ?? 0}
                 requiredBusCount={requiredBusCount}
                 arrivalDate={group.arrivalDate ?? ""}
                 returnDate={group.returnDate ?? ""}

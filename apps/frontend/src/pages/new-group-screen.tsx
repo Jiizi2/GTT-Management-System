@@ -35,6 +35,13 @@ export function AddGroupWorkspaceScreen({
 }) {
   const [identityDraft, setIdentityDraft] = useState<NewGroupItineraryDraft | null>(null);
 
+  const isUnder12PaxValid =
+    typeof identityDraft?.under12Pax === "number" &&
+    Number.isInteger(identityDraft.under12Pax) &&
+    identityDraft.under12Pax >= 0 &&
+    typeof identityDraft?.pax === "number" &&
+    identityDraft.under12Pax < identityDraft.pax;
+
   const isIdentityStepComplete = Boolean(
     identityDraft?.agentId?.trim() &&
     identityDraft?.groupCode?.trim() &&
@@ -44,6 +51,7 @@ export function AddGroupWorkspaceScreen({
     identityDraft?.endDate &&
     typeof identityDraft?.pax === "number" &&
     identityDraft.pax > 0 &&
+    isUnder12PaxValid &&
     typeof identityDraft?.totalBuses === "number" &&
     identityDraft.totalBuses > 0 &&
     identityDraft?.musyrifName?.trim() &&
@@ -61,6 +69,7 @@ export function AddGroupWorkspaceScreen({
       groupName: identityDraft.groupName?.trim(),
       packageName: identityDraft.packageName?.trim(),
       pax: identityDraft.pax,
+      under12Pax: identityDraft.under12Pax ?? 0,
       totalBuses: identityDraft.totalBuses,
       arrivalDate: identityDraft.startDate,
       returnDate: identityDraft.endDate,

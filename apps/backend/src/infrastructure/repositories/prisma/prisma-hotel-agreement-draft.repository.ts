@@ -8,6 +8,7 @@ import {
   AssignHotelAgreementDraftDto,
 } from "../../../groups/dto/hotel-agreement-draft.dto";
 import { toIsoDateOnly, toUtcMidnightDate, isIsoDateOnly } from "../../../utils/date-helpers";
+import { resolveAgreementRequiredPax } from "../../../groups/domain/groups.shared";
 
 type DraftStatusFilter = "assigned" | "unassigned";
 
@@ -497,6 +498,7 @@ export class PrismaHotelAgreementDraftRepository implements HotelAgreementDraftR
         code: true,
         agentId: true,
         pax: true,
+        under12Pax: true,
         arrivalDate: true,
         returnDate: true,
         visaSetup: {
@@ -562,7 +564,8 @@ export class PrismaHotelAgreementDraftRepository implements HotelAgreementDraftR
       throw new ConflictException(`Agreement ${draft.agreementNumber} is already assigned to group '${targetGroup.code}'.`);
     }
 
-    const paxToAssign = Math.min(targetGroup.pax, minRemaining);
+    const agreementRequiredPax = resolveAgreementRequiredPax(targetGroup.pax, targetGroup.under12Pax);
+    const paxToAssign = Math.min(agreementRequiredPax, minRemaining);
 
         const currentSyarikah = targetGroup.visaSetup?.syarikah?.trim().toLowerCase() ?? "";
         const shouldSetSyarikahFromDraft =

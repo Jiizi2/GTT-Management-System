@@ -12,6 +12,7 @@ export function VisaDetailHeader() {
     activeGroupCode,
     setActiveGroupCode,
     totalPax,
+    under12Pax,
     isWhatsappCopied,
     agreementIssues,
     shouldShowLinkAgreementAction,
@@ -86,6 +87,11 @@ export function VisaDetailHeader() {
                     <span className="sm:hidden">{totalPax} Pax</span>
                     <span className="hidden sm:inline">{totalPax} Pax Total</span>
                   </span>
+                  {under12Pax > 0 ? (
+                    <span className="inline-flex rounded-lg border border-outline-variant/45 bg-surface-container-low px-2.5 py-1 text-xs font-semibold leading-none text-on-surface-variant">
+                      {under12Pax} Anak &lt;12 th
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>
